@@ -26,20 +26,20 @@ appimage:
   script:
     # start of appimage recipe
     - export DEBIAN_FRONTEND=noninteractive
-    - apt update &&  apt -y install git software-properties-common build-essential libgl1-mesa-dev cmake wget extra-cmake-modules apt-transport-https curl
-    - mkdir -p /etc/apt/keyrings
-    - curl -fsSL http://archive.neon.kde.org/public.key | gpg --dearmor -o /etc/apt/keyrings/neon-archive-keyring.gpg
-    - echo "deb [signed-by=/etc/apt/keyrings/neon-archive-keyring.gpg] http://archive.neon.kde.org/user noble main" | tee /etc/apt/sources.list.d/neon.list
     - apt update && apt -y upgrade
-    - apt -y install qt6-base-dev qt6-image-formats-plugins qt6-image-formats-plugin-pdf libqt6svg6-dev libqt6chartsqml6 qml6-module-qt-labs-platform qml6-module-qtcore qml6-module-qtmultimedia qml6-module-qtqml qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window qt6-multimedia-dev qml6-module-qtqml-workerscript qml6-module-qtquick-templates qml6-module-qtquick-dialogs qt6-tools-dev qt6-l10n-tools qt6-tools-dev-tools qt6-pdf-dev qml6-module-org-kde-syntaxhighlighting
-    - apt -y install libarchive-dev libraw-dev libdevil-dev gstreamer1.0-tools libexiv2-dev libvips-dev gstreamer1.0-libav libopenh264-7 libreofficekit-dev libreoffice-base-core libopenslide-dev libappimage-dev
+    - apt -y install git build-essential libgl1-mesa-dev cmake wget extra-cmake-modules apt-transport-https curl software-properties-common wget file libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-sync1 libxcb-xfixes0 libxcb-shape0 libx11-xcb1 libfreetype6 libfontconfig1 libdbus-1-3 libglib2.0-0t64 make g++ cmake extra-cmake-modules libxcb-cursor0 libfbclient2 libarchive-dev libraw-dev libfreeimage-dev libfreeimageplus-dev libdevil-dev libpugixml-dev gstreamer1.0-tools libexiv2-dev libmpv-dev python-is-python3 python3-pychromecast python3-requests libffmpegthumbnailer-dev gstreamer1.0-libav libopenh264-7 libzxing-dev libdjvulibre-dev libheif-dev libjxl-dev liblqr-1-0-dev libopenexr-dev libopenjp2-7-dev libraqm-dev libwebp-dev libxml2-dev libzip-dev libbz2-dev libgraphviz-dev libyaml-cpp-dev libwayland-dev libwmf-dev librsvg2-dev libfftw3-dev python3-git python3-ruamel.yaml libopenslide-dev libopenslide0 libssl-dev libvips-dev libreofficekit-dev libreoffice-base-core libappimage-dev
+    - cd ..
+    # install up-to-date Qt6 with online installer
+    - wget https://d13lb3tujbc8s0.cloudfront.net/onlineinstallers/qt-online-installer-linux-x64-4.11.0.run
+    - chmod +x ./qt-online-installer-linux-x64-4.11.0.run
+    - ./qt-online-installer-linux-x64-4.11.0.run install --al --am -c --aa telemetry-question=No --ao qt6.12.0-full extensions.qtwebengine.6120
     # Install up-to-date ImageMagick
     - git clone https://github.com/ImageMagick/ImageMagick
     - cd ImageMagick
     - git checkout $(git describe --tags --abbrev=0)
     - ./configure --prefix=/usr --with-bzlib --with-fontconfig --with-freetype=yes --with-gslib --with-gvc --with-jpeg --with-png --with-tiff --with-xml --with-gs-font-dir --enable-hdri --disable-docs --with-webp --with-wmf --with-rsvg --with-fftw
     - make -j$(nproc) install
-    - cd ..
+    - cd ../previewqt
     # skip for release:
     - rm -rf lang/
     # skip for release:
@@ -47,9 +47,11 @@ appimage:
     # skip for release:
     - mv previewqt-lang/localized lang
     - mkdir -p build && cd build/
-    - cmake .. -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DWITH_EXIV2=ON -DWITH_GRAPHICSMAGICK=OFF -DWITH_IMAGEMAGICK=ON -DWITH_QTMULTIMEDIA=ON -DWITH_LIBMPV=OFF -DWITH_LIBVIPS=ON -DWITH_POPPLER=OFF -DWITH_EXIV2_ENABLE_BMFF=ON -DWITH_RESVG=OFF -DWITH_MOTIONPHOTO=ON -DWITH_LCMS2=ON -DWITH_KF6SYNTAXHIGHLIGHT=ON -DWITH_LIBREOFFICE=OFF -DWITH_LIBREOFFICEKIT=ON -DWITH_LIBSAI=ON -DWITH_OPENSLIDE=ON -DWITH_LIBAPPIMAGE=ON
+    - cmake .. -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DWITH_EXIV2=ON -DWITH_GRAPHICSMAGICK=OFF -DWITH_IMAGEMAGICK=ON -DWITH_QTMULTIMEDIA=ON -DWITH_LIBMPV=OFF -DWITH_LIBVIPS=ON -DWITH_POPPLER=OFF -DWITH_EXIV2_ENABLE_BMFF=ON -DWITH_RESVG=OFF -DWITH_MOTIONPHOTO=ON -DWITH_LCMS2=ON -DWITH_KF6SYNTAXHIGHLIGHT=OFF -DWITH_LIBREOFFICE=OFF -DWITH_LIBREOFFICEKIT=ON -DWITH_OPENSLIDE=ON -DWITH_LIBAPPIMAGE=ON -DWITH_ADAPTSOURCE=ON -DCMAKE_PREFIX_PATH=/opt/Qt/6.12.0/gcc_64/
     - make DESTDIR=../appdir -j$(nproc) install
     - cd ..
+    # remove unneeded sqldrivers AFTER building everything
+    - rm /opt/Qt/6.12.0/gcc_64/plugins/sqldrivers/{libqsqlibase.so,libqsqlmimer.so,libqsqlmysql.so,libqsqloci.so,libqsqlodbc.so,libqsqlpsql.so}
     - wget -c https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
     - wget -c https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
     - chmod a+x *.AppImage
@@ -58,13 +60,13 @@ appimage:
     - rm ./linuxdeploy-plugin-qt-x86_64.AppImage
     - export EXTRA_PLATFORM_PLUGINS=libqwayland.so
     - export EXTRA_QT_MODULES="waylandcompositor;svg"
-    - export DEPLOY_PLATFORM_THEMES=1
     - export UPDATE_INFORMATION="zsync|https://gitlab.com/api/v4/projects/55625295/jobs/artifacts/main/raw/PreviewQt-nightly.AppImage.zsync?job=appimage"
     - export LDAI_UPDATE_INFORMATION=$UPDATE_INFORMATION
     - export LDAI_OUTPUT=PreviewQt-nightly.AppImage
     #- export LDAI_SIGN=1   # used by automated appimage builder
     #- export LDAI_SIGN_KEY=GPG_KEY_ID    # used by automated appimage builder
-    - export LD_LIBRARY_PATH=appdir/usr/lib
+    - export LD_LIBRARY_PATH="appdir/usr/lib:/opt/Qt/6.12.0/gcc_64/lib"
+    - export PATH="/opt/Qt/6.12.0/gcc_64/bin:$PATH"
     - export QML_SOURCES_PATHS=./qml
     - ./squashfs-root/AppRun --appdir ./appdir/ --plugin=qt --output appimage
     # end of appimage recipe

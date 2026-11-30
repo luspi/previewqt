@@ -14,6 +14,7 @@ parser.add_argument('--no-cleanup', action='store_true')
 parser.add_argument("--key", default="D33C87AF8BFA589C")
 parser.add_argument("--workspace", default="appimage-build")
 parser.add_argument("--output", default="./")
+parser.add_argument("--git-tag", default="")
 args = parser.parse_args()
 
 # ensure the workspace is a SUBFOLDER
@@ -133,7 +134,7 @@ docker_script = (
     "chmod 700 /root/.gnupg\n"
     "cp -a /mnt/host-gnupg/private-keys-v1.d/ /root/.gnupg/\n"
     "cp -a /mnt/host-gnupg/pubring.kbx /root/.gnupg/\n"
-    "git clone https://gitlab.com/lspies/previewqt.git /workspace/previewqt\n"
+    f"git clone{f' -b {args.git_tag}' if args.git_tag != "" else ""} https://gitlab.com/lspies/previewqt.git /workspace/previewqt\n"
     "cd /workspace/previewqt\n"
     + "\n".join(recipe)
 )
@@ -144,6 +145,7 @@ client = docker.from_env()
 # start ubuntu:noble image
 container = client.containers.run(
     "ubuntu:noble",
+    environment={"QT_INSTALLER_JWT_TOKEN": os.environ.get("QT_INSTALLER_JWT_TOKEN")},
     command=["bash", "-c", docker_script],
     volumes={
         os.path.abspath(args.workspace): {
