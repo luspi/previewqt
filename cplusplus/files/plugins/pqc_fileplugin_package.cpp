@@ -46,7 +46,7 @@ PQCFilePluginPackage::PQCFilePluginPackage() {
         {88876, {{"RPM package"}, {"rpm"}, {""}}},
 #endif
 #ifdef PQMLIBAPPIMAGE
-        {12548, {{"AppImage file"}, {"appimage"}, {""}}},
+        {12548, {{"AppImage file"}, {"appimage"}, {"application/vnd.appimage"}}},
 #endif
 // ~~~~
     });
