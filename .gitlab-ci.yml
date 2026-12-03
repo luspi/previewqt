@@ -1,9 +1,11 @@
+################################################################################
+# This updates the localization files
 localization:
 
   image: ubuntu:noble
 
   only:
-    - schedules
+    - if: $CI_PIPELINE_SOURCE == "schedule"
 
   script:
     - export DEBIAN_FRONTEND=noninteractive
@@ -13,15 +15,18 @@ localization:
     - git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.com/lspies/previewqt-lang.git && cd previewqt-lang
     - /usr/lib/qt6/bin/lupdate -no-obsolete ../qml/ ../cplusplus/ -ts previewqt.ts
     - git add previewqt.ts
-    - git diff-index --quiet HEAD || git commit -m "updating translation source files from CI - Qt6 version"
+    - git diff-index --quiet HEAD || git commit -m "updating translation source files from CI"
     - git push origin main
 
+################################################################################
+# This builds an appimage of the latest snapshot for testing.
 appimage:
 
   image: ubuntu:noble
 
   only:
-    - schedules
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "schedule"
 
   script:
     # start of appimage recipe
