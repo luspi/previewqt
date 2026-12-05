@@ -75,3 +75,157 @@ appimage:
     paths:
       - PreviewQt-nightly.AppImage
       - PreviewQt-nightly.AppImage.zsync
+
+################################################################################
+# these build deb files of the current snapshot using the same definition files as for the official PPA
+# the resulting deb is a valid installation file for that distro
+deb-noble:
+
+  image: ubuntu:noble
+
+  only:
+    - schedules
+
+  script:
+    - export DEBIAN_FRONTEND=noninteractive
+    - export DISTRO=noble
+    # update repos and install tools
+    - apt update && apt -y upgrade
+    - apt -y install git devscripts equivs
+    # get the latest translations
+    - rm -rf lang/
+    - git clone -b l10n_main https://gitlab.com/lspies/previewqt-lang
+    - mv previewqt-lang/localized lang
+    - rm -rf previewqt-lang
+    # get the debian folder for the current release
+    - cd ..
+    - git clone https://gitlab.com/lspies/debian-files
+    # figure out the current version number
+    - export PREVIEWQT_VERSION=`head -1 debian-files/previewqt/$DISTRO/changelog | sed -E 's/^[^(]*\(([^-]+).*/\1/'`
+    # create the orig tar.gz file
+    - tar czf previewqt_"$PREVIEWQT_VERSION".orig.tar.gz previewqt
+    - cp -r debian-files/previewqt/$DISTRO/ previewqt/debian/
+    - cd previewqt/
+    # install dependencies
+    - mk-build-deps -i -r debian/control --tool "apt -y"
+    # create deb
+    - debuild -us -uc -b
+    - cp ../previewqt_*_amd64.deb .
+
+  artifacts:
+    paths:
+      - previewqt_*_amd64.deb
+
+deb-resolute:
+
+  image: ubuntu:resolute
+
+  only:
+    - schedules
+
+  script:
+    - export DEBIAN_FRONTEND=noninteractive
+    - export DISTRO=resolute
+    # update repos and install tools
+    - apt update && apt -y upgrade
+    - apt -y install git devscripts equivs
+    # get the latest translations
+    - rm -rf lang/
+    - git clone -b l10n_main https://gitlab.com/lspies/previewqt-lang
+    - mv previewqt-lang/localized lang
+    - rm -rf previewqt-lang
+    # get the debian folder for the current release
+    - cd ..
+    - git clone https://gitlab.com/lspies/debian-files
+    # figure out the current version number
+    - export PREVIEWQT_VERSION=`head -1 debian-files/previewqt/$DISTRO/changelog | sed -E 's/^[^(]*\(([^-]+).*/\1/'`
+    # create the orig tar.gz file
+    - tar czf previewqt_"$PREVIEWQT_VERSION".orig.tar.gz previewqt
+    - cp -r debian-files/previewqt/$DISTRO previewqt/debian/
+    - cd previewqt/
+    # install dependencies
+    - mk-build-deps -i -r debian/control --tool "apt -y"
+    # create deb
+    - debuild -us -uc -b
+    - cp ../previewqt_*_amd64.deb .
+
+  artifacts:
+    paths:
+      - previewqt_*_amd64.deb
+
+deb-stonking:
+
+  image: ubuntu:stonking
+
+  only:
+    - schedules
+
+  script:
+    - export DEBIAN_FRONTEND=noninteractive
+    - export DISTRO=stonking
+    # update repos and install tools
+    - apt update && apt -y upgrade
+    - apt -y install git devscripts equivs
+    # get the latest translations
+    - rm -rf lang/
+    - git clone -b translations https://gitlab.com/lspies/previewqt-lang
+    - mv previewqt-lang/localized lang
+    - rm -rf previewqt-lang
+    # get the debian folder for the current release
+    - cd ..
+    - git clone https://gitlab.com/lspies/debian-files
+    # figure out the current version number
+    - export PREVIEWQT_VERSION=`head -1 debian-files/previewqt/$DISTRO/changelog | sed -E 's/^[^(]*\(([^-]+).*/\1/'`
+    # create the orig tar.gz file
+    - tar czf previewqt_"$PREVIEWQT_VERSION".orig.tar.gz previewqt
+    - cp -r debian-files/previewqt/$DISTRO previewqt/debian/
+    - cd previewqt/
+    # install dependencies
+    - mk-build-deps -i -r debian/control --tool "apt -y"
+    # create deb
+    - debuild -us -uc -b
+    - cp ../previewqt_*_amd64.deb .
+
+  artifacts:
+    paths:
+      - previewqt_*_amd64.deb
+
+################################################################################
+# These recipes test a few different configurations
+
+# basic configuration, everything disabled
+build-basic:
+
+  image: ubuntu:noble
+
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+
+  script:
+    - export DEBIAN_FRONTEND=noninteractive
+    - apt update && apt -y upgrade
+    - apt -y install git build-essential libgl1-mesa-dev cmake wget extra-cmake-modules apt-transport-https curl software-properties-common wget file libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-sync1 libxcb-xfixes0 libxcb-shape0 libx11-xcb1 libfreetype6 libfontconfig1 libdbus-1-3 libglib2.0-0t64 make g++ cmake extra-cmake-modules libxcb-cursor0 libfbclient2 qt6-base-dev qt6-quick3d-dev qt6-declarative-dev qt6-multimedia-dev qt6-tools-dev qt6-svg-dev
+    - cd build/
+    - cmake .. -DWITH_IMAGEMAGICK=OFF -DWITH_GRAPHICSMAGICK=OFF -DWITH_LIBRAW=OFF -DWITH_DEVIL=OFF -DWITH_POPPLER=OFF -DWITH_QTPDF=OFF -DWITH_LIBARCHIVE=OFF -DWITH_LIBVIPS=OFF -DWITH_RESVG=OFF -DWITH_LIBSAI=OFF -DWITH_QTMULTIMEDIA=OFF -DWITH_LIBMPV=OFF -DWITH_LIBREOFFICE=OFF -DWITH_LIBREOFFICEKIT=OFF -DWITH_OPENSLIDE=OFF -DWITH_LIBAPPIMAGE=OFF -DWITH_EXIV2=OFF -DWITH_EXIV2_ENABLE_BMFF=OFF -DWITH_LCMS2=OFF -DWITH_MOTIONPHOTO=OFF -DWITH_PHOTOSPHERE=OFF -DWITH_PHOTOSPHERE_QRHI=OFF -DWITH_EPUB=OFF -DWITH_KF6SYNTAXHIGHLIGHT=OFF -DWITH_WEBENGINE=OFF -DWITH_FFMPEGTHUMBNAILER=OFF
+    - make -j$(nproc)
+
+# basic configuration with:
+# - graphicsmagick instead of imagemagick
+# - poppler instead of QtPdf
+# - video mpv instead of qt video
+build-alternatives:
+
+  image: ubuntu:resolute
+
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+
+  script:
+    - export DEBIAN_FRONTEND=noninteractive
+    - apt update && apt -y upgrade
+    - apt -y install git build-essential libgl1-mesa-dev cmake wget extra-cmake-modules apt-transport-https curl software-properties-common wget file libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-sync1 libxcb-xfixes0 libxcb-shape0 libx11-xcb1 libfreetype6 libfontconfig1 libdbus-1-3 libglib2.0-0t64 make g++ cmake extra-cmake-modules libxcb-cursor0 libfbclient2 qt6-base-dev qt6-quick3d-dev qt6-declarative-dev qt6-multimedia-dev qt6-tools-dev libgraphicsmagick++1-dev libpoppler-qt6-dev libmpv-dev qt6-svg-dev
+    - cd build/
+    - cmake .. -DWITH_IMAGEMAGICK=OFF -DWITH_GRAPHICSMAGICK=ON -DWITH_LIBRAW=OFF -DWITH_DEVIL=OFF -DWITH_POPPLER=ON -DWITH_QTPDF=OFF -DWITH_LIBARCHIVE=OFF -DWITH_LIBVIPS=OFF -DWITH_RESVG=OFF -DWITH_LIBSAI=OFF -DWITH_QTMULTIMEDIA=OFF -DWITH_LIBMPV=ON -DWITH_LIBREOFFICE=OFF -DWITH_LIBREOFFICEKIT=OFF -DWITH_OPENSLIDE=OFF -DWITH_LIBAPPIMAGE=OFF -DWITH_EXIV2=OFF -DWITH_EXIV2_ENABLE_BMFF=OFF -DWITH_LCMS2=OFF -DWITH_MOTIONPHOTO=OFF -DWITH_PHOTOSPHERE=OFF -DWITH_PHOTOSPHERE_QRHI=OFF -DWITH_EPUB=OFF -DWITH_KF6SYNTAXHIGHLIGHT=OFF -DWITH_WEBENGINE=OFF -DWITH_FFMPEGTHUMBNAILER=OFF
+    - make -j$(nproc)
