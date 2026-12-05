@@ -168,7 +168,7 @@ deb-stonking:
     - apt -y install git devscripts equivs
     # get the latest translations
     - rm -rf lang/
-    - git clone -b translations https://gitlab.com/lspies/previewqt-lang
+    - git clone -b l10n_main https://gitlab.com/lspies/previewqt-lang
     - mv previewqt-lang/localized lang
     - rm -rf previewqt-lang
     # get the debian folder for the current release
