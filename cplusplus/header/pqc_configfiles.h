@@ -23,6 +23,7 @@
 
 #include <QObject>
 #include <QStandardPaths>
+#include <QStringBuilder>
 
 class PQCConfigFiles {
 
